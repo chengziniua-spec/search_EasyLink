@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英领国际 · 转运物流查询</title>
+    <link rel="icon" href="/assets/logo.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-1: #0a0f1c;
+            --bg-2: #101830;
+            --card-bg: #131c31;
+            --card-bg-soft: #16223c;
+            --border: rgba(255,255,255,0.08);
+            --text-main: #e9edf5;
+            --text-muted: #8892a8;
+            --accent: #4f8ff7;
+            --accent-soft: rgba(79,143,247,0.14);
+            --gold: #cda45e;
+            --green: #4ade80;
+            --red: #f87171;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background:
+                radial-gradient(circle at 15% -10%, rgba(79,143,247,0.16) 0%, transparent 45%),
+                radial-gradient(circle at 100% 0%, rgba(205,164,94,0.10) 0%, transparent 40%),
+                var(--bg-1);
+            min-height: 100vh;
+            color: var(--text-main);
+        }
+
+        /* ---------- Hero ---------- */
+        .hero {
+            padding: 64px 24px 40px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero-logo {
+            width: 84px;
+            height: 84px;
+            border-radius: 18px;
+            object-fit: cover;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45), 0 0 0 1px var(--border);
+            margin-bottom: 20px;
+        }
+
+        .hero-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .hero-en {
+            font-size: 0.78em;
+            letter-spacing: 0.28em;
+            color: var(--gold);
+            margin-top: 4px;
+            margin-bottom: 6px;
+        }
+
+        .hero-tag {
+            color: var(--text-muted);
+            font-size: 0.92em;
+            margin-bottom: 30px;
+        }
+
+        .search-wrap {
+            max-width: 640px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+        }
+
+        .search-wrap input {
+            flex: 1;
+            padding: 14px 18px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 1.02em;
+        }
+
+        .search-wrap input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-wrap input:focus {
+            outline: none;
+        }
+
+        .search-wrap button {
+            padding: 0 32px;
+            background: linear-gradient(135deg, var(--accent) 0%, #2f5fc4 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            letter-spacing: 0.03em;
+            transition: opacity 0.2s;
+        }
+
+        .search-wrap button:hover {
+            opacity: 0.9;
+        }
+
+        .search-hint {
+            margin-top: 14px;
+            color: var(--text-muted);
+            font-size: 0.85em;
+        }
+
+        /* ---------- Result stage ---------- */
+        .stage {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: var(--accent);
+            font-weight: 600;
+            margin: 30px 0;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(79,143,247,0.2);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: -3px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state, .error-banner {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 2.4em;
+            margin-bottom: 14px;
+            opacity: 0.5;
+        }
+
+        .error-banner {
+            color: var(--red);
+            background: rgba(248,113,113,0.08);
+            border: 1px solid rgba(248,113,113,0.25);
+            border-radius: 10px;
+        }
+
+        .shipment-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 26px 28px 22px;
+            margin-bottom: 18px;
+        }
+
+        .shipment-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 18px;
+        }
+
+        .wb-mono {
+            font-size: 1.25em;
+            font-weight: 700;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            letter-spacing: 0.02em;
+        }
+
+        .source-tag {
+            font-size: 0.76em;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .status-pill {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.84em;
+            font-weight: 600;
+            background: var(--accent-soft);
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px 24px;
+            margin-bottom: 20px;
+        }
+
+        .info-field .label {
+            color: var(--text-muted);
+            font-size: 0.78em;
+            margin-bottom: 2px;
+        }
+
+        .info-field .value {
+            font-size: 0.94em;
+            word-break: break-all;
+        }
+
+        /* stage progress */
+        .stage-track {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin: 24px 0 26px;
+            padding: 0 4px;
+        }
+
+        .stage-track::before {
+            content: '';
+            position: absolute;
+            top: 9px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: var(--border);
+        }
+
+        .stage-step {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        .stage-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--bg-2);
+            border: 2px solid var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .stage-dot.inactive {
+            border-color: var(--border);
+            background: var(--card-bg);
+        }
+
+        .stage-step-title {
+            font-size: 0.78em;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .stage-step-time {
+            font-size: 0.68em;
+            color: var(--text-muted);
+            margin-top: 2px;
+            text-align: center;
+        }
+
+        /* history timeline */
+        .timeline {
+            margin-top: 6px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 22px;
+            padding-bottom: 18px;
+            border-left: 2px solid var(--border);
+        }
+
+        .timeline-item:last-child {
+            border-left: 2px solid transparent;
+            padding-bottom: 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 3px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--border);
+        }
+
+        .timeline-item.latest::before {
+            background: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-soft);
+        }
+
+        .timeline-date {
+            font-size: 0.76em;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .timeline-info {
+            font-size: 0.9em;
+            color: var(--text-main);
+        }
+
+        .timeline-item.latest .timeline-info {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        details {
+            margin-top: 16px;
+        }
+
+        details summary {
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.8em;
+        }
+
+        details pre {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.76em;
+            margin-top: 6px;
+            color: var(--text-muted);
+        }
+
+        .secondary-toggle {
+            width: 100%;
+            text-align: center;
+            padding: 12px;
+            background: transparent;
+            border: 1px dashed var(--border);
+            border-radius: 10px;
+            color: var(--text-muted);
+            font-size: 0.86em;
+            cursor: pointer;
+            margin-bottom: 18px;
+        }
+
+        .secondary-toggle:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <img class="hero-logo" src="/assets/logo.png" alt="英领国际">
+        <div class="hero-title">英领国际</div>
+        <div class="hero-en">YINGLING INTERNATIONAL</div>
+        <div class="hero-tag">转运物流聚合查询</div>
+
+        <div class="search-wrap">
+            <input type="text" id="trackInput" placeholder="请输入物流单号、快递号或追踪号..." />
+            <button onclick="searchAll()">查询</button>
+        </div>
+        <div class="search-hint">输入单号后自动匹配对应物流平台，展示完整轨迹</div>
+    </div>
+
+    <div class="stage">
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            正在查询中，请稍候...
+        </div>
+
+        <div id="results">
+            <div class="empty-state">
+                <div class="empty-state-icon">📦</div>
+                <p>输入快递单号后，查询结果将在这里显示</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('trackInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                searchAll();
+            }
+        });
+
+        async function searchAll() {
+            const trackNumber = document.getElementById('trackInput').value.trim();
+
+            if (!trackNumber) {
+                alert('请输入快递单号');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+
+            loading.style.display = 'block';
+            results.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/track-all', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trackNumber })
+                });
+
+                const data = await response.json();
+                render(data);
+            } catch (error) {
+                results.innerHTML = `<div class="error-banner">网络错误：${escapeHtml(error.message)}</div>`;
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        // 把两个来源的字段名统一映射成同一套展示字段
+        function normalizeItem(source, item) {
+            if (source === '物流源1') {
+                return {
+                    status: item.orderStatus,
+                    customerNumber: item.customerNumber,
+                    waybillNumber: item.waybillNumber,
+                    trackNumber: item.trackNumber,
+                    destination: item.destination,
+                    latestInfo: item.trackInfo,
+                    latestDate: item.trackDate,
+                    history: (item.trackInfoList || []).map(h => ({ date: h.trackDateUtc8, info: h.info })),
+                    steps: []
+                };
+            }
+            return {
+                status: item.status,
+                customerNumber: item.customernumber1,
+                waybillNumber: item.waybillnumber,
+                trackNumber: item.tracknumber,
+                destination: item.countryname,
+                latestInfo: item.outinfo,
+                latestDate: item.outdate,
+                history: (item.history || []).map(h => ({ date: h.date, info: h.info })),
+                steps: (item.steps || []).filter(s => s.time)
+            };
+        }
+
+        function shipmentCardHtml(source, rawItem) {
+            const n = normalizeItem(source, rawItem);
+            const fields = [
+                ['客户参考号', n.customerNumber],
+                ['转单号', n.trackNumber],
+                ['目的地', n.destination],
+                ['轨迹时间', n.latestDate]
+            ].filter(([, v]) => v !== undefined && v !== null && v !== '');
+
+            const stageHtml = n.steps.length
+                ? `<div class="stage-track">${n.steps.map(s => `
+                    <div class="stage-step">
+                        <div class="stage-dot"></div>
+                        <div class="stage-step-title">${escapeHtml(s.title)}</div>
+                        <div class="stage-step-time">${escapeHtml(s.time)}</div>
+                    </div>
+                `).join('')}</div>`
+                : '';
+
+            const timelineHtml = n.history.length
+                ? `<div class="timeline">${n.history.map((h, i) => `
+                    <div class="timeline-item${i === 0 ? ' latest' : ''}">
+                        <div class="timeline-date">${escapeHtml(h.date)}</div>
+                        <div class="timeline-info">${escapeHtml(h.info)}</div>
+                    </div>
+                `).join('')}</div>`
+                : `<div class="timeline-info" style="color:var(--text-muted)">${escapeHtml(n.latestInfo) || '暂无轨迹信息'}</div>`;
+
+            return `
+                <div class="shipment-card">
+                    <div class="shipment-top">
+                        <div>
+                            <div class="wb-mono">${escapeHtml(n.waybillNumber) || '—'}</div>
+                            <div class="source-tag">数据来源：${escapeHtml(source)}</div>
+                        </div>
+                        ${n.status ? `<span class="status-pill">${escapeHtml(n.status)}</span>` : ''}
+                    </div>
+                    <div class="info-grid">
+                        ${fields.map(([label, value]) => `
+                            <div class="info-field">
+                                <div class="label">${label}</div>
+                                <div class="value">${escapeHtml(value)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${stageHtml}
+                    ${timelineHtml}
+                    <details>
+                        <summary>查看原始数据</summary>
+                        <pre>${escapeHtml(JSON.stringify(rawItem, null, 2))}</pre>
+                    </details>
+                </div>
+            `;
+        }
+
+        function render(results) {
+            const container = document.getElementById('results');
+            container.innerHTML = '';
+
+            const withData = results.filter(r => r.status === 'success' && r.data && r.data.length > 0);
+            const allFailed = results.every(r => r.status !== 'success');
+
+            if (withData.length === 0) {
+                if (allFailed) {
+                    const msgs = results.map(r => `${r.source}：${r.error}`).join('；');
+                    container.innerHTML = `<div class="error-banner">查询失败 — ${escapeHtml(msgs)}</div>`;
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🔍</div>
+                            <p>未查询到该单号的物流信息，请确认单号是否正确</p>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const primary = withData[0];
+            const primaryHtml = primary.data.map(item => shipmentCardHtml(primary.source, item)).join('');
+            container.insertAdjacentHTML('beforeend', primaryHtml);
+
+            if (withData.length > 1) {
+                const secondary = withData[1];
+                const toggleId = 'secondary-panel';
+                container.insertAdjacentHTML('beforeend', `
+                    <button class="secondary-toggle" onclick="document.getElementById('${toggleId}').classList.toggle('hidden')">
+                        该单号在「${escapeHtml(secondary.source)}」也有记录，点击查看
+                    </button>
+                    <div id="${toggleId}" class="hidden">
+                        ${secondary.data.map(item => shipmentCardHtml(secondary.source, item)).join('')}
+                    </div>
+                `);
+            }
+        }
+    </script>
+</body>
+</html>
